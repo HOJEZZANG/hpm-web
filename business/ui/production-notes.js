@@ -13,7 +13,13 @@ export const productionNoteCell=row=>`<div class="production-note" data-producti
 let dialog,authGeneration=0;
 if(typeof document!=='undefined')document.addEventListener('hpm:auth',()=>{
   authGeneration++;
-  dialog?.remove();dialog=null;
+  if(dialog&&dialog.dataset.noteOwner!==owner()){
+    dialog.remove();dialog=null;
+  }else if(dialog&&!dialog.open&&dialog.dataset.resumeAfterLogin==='true'){
+    delete dialog.dataset.resumeAfterLogin;
+    dialog.showModal();
+    dialog.querySelector('textarea').focus();
+  }
   for(const node of document.querySelectorAll('[data-production-note]'))node.textContent='비고 조회 대기';
 });
 
@@ -50,9 +56,10 @@ export async function loadProductionNotes(container,part,batch){
 }
 
 function editNote(node,result,path){
-  const account=owner(),generation=authGeneration;
+  const account=owner();
   if(!account||dialog?.open)return;
   const editor=document.createElement('dialog');dialog=editor;
+  editor.dataset.noteOwner=account;
   editor.className='production-related-dialog production-note-dialog';
   editor.setAttribute('aria-labelledby','productionNoteTitle');
   editor.innerHTML=`<h2 id="productionNoteTitle">생산일정 점검 비고</h2>
@@ -65,10 +72,22 @@ function editNote(node,result,path){
   const form=editor.querySelector('form'),input=form.elements.note,status=editor.querySelector('[data-note-status]');
   const save=form.querySelector('[type=submit]'),reload=form.querySelector('[data-note-reload]');
   let revision=result.note?.revision||0,busy=false;
-  const active=()=>editor.isConnected&&generation===authGeneration&&owner()===account;
+  const active=()=>editor.isConnected&&owner()===account;
   function setBusy(value){busy=value;input.readOnly=value;for(const control of form.querySelectorAll('button'))control.disabled=value;}
+  function reportFailure(error){
+    if(!editor.isConnected)return;
+    status.textContent=error.message+' 입력 내용은 유지했습니다.';
+    reload.hidden=false;
+    if(error.status===401&&!owner()){
+      editor.dataset.resumeAfterLogin='true';
+      editor.close();
+    }
+  }
   input.value=result.note?.text||'';
-  editor.addEventListener('close',()=>{editor.remove();if(dialog===editor)dialog=null;});
+  editor.addEventListener('close',()=>{
+    if(editor.open||editor.dataset.resumeAfterLogin==='true')return;
+    editor.remove();if(dialog===editor)dialog=null;
+  });
   editor.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
   form.querySelector('[data-note-cancel]').onclick=()=>editor.close();
   reload.onclick=async()=>{
@@ -80,8 +99,8 @@ function editNote(node,result,path){
       const preview=editor.querySelector('[data-note-current]');
       preview.textContent='서버에 저장된 비고\n'+(current.note?.text||'비고 미등록');
       preview.hidden=false;reload.hidden=true;status.textContent='입력 중인 내용은 유지했습니다. 서버 비고를 확인한 후 저장하세요.';
-    }catch(error){if(active())status.textContent=error.message;}
-    finally{if(active())setBusy(false);}
+    }catch(error){reportFailure(error);}
+    finally{if(editor.isConnected)setBusy(false);}
   };
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -97,10 +116,8 @@ function editNote(node,result,path){
         renderNote(cell,{id:result.id,note:response.note},path);
       }
       editor.close();window.showToast?.('생산일정 점검 비고를 저장했습니다.');
-    }catch(error){
-      if(!active())return;
-      status.textContent=error.message+' 입력 내용은 유지했습니다.';reload.hidden=false;
-    }finally{if(active())setBusy(false);}
+    }catch(error){reportFailure(error);}
+    finally{if(editor.isConnected)setBusy(false);}
   };
   editor.showModal();input.focus();
 }

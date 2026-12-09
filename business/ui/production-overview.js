@@ -2,7 +2,7 @@ import {productionKpi,productionTable,productionProcess,preferredProductionBucke
 import {esc,table,button} from './common.js';
 import {loadProductionSnapshot,productionOverview,productionBucket,productionBasis} from './production-data.js?v=20261124-layout';
 import {weeklyDate} from '../weekly-data.mjs';
-import {loadProductionNotes,productionNoteCell,productionNoteProduct} from './production-notes.js?v=20261209-hpm';
+import {loadProductionNotes,productionNoteCell,productionNoteProduct} from './production-notes.js?v=20261209-notes-session';
 const labels={all:'전체 계획',active:'진행 중',ready:'납품준비·완료',overdue:'PND 경과 미완료',upcoming:'14일 내 PND 도래 미완료',unknown:'공정 확인 필요'};
 const quantity=rows=>rows.reduce((n,r)=>n+(Number.isFinite(Number(r['수량']))?Number(r['수량']):0),0);
 const owner=()=>window.hpmServerUser?JSON.stringify([window.hpmServerUser.id,window.hpmServerUser.role,window.hpmServerUser.authRevision]):null;

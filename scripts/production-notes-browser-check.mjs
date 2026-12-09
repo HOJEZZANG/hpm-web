@@ -1,5 +1,6 @@
 // Isolated browser contexts, synthetic Excel uploads, and local Worker storage.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {startTestServer} from './local-test-server.mjs';
 import {browser} from './browser-harness.mjs';
 import {passwordHash} from '../business/auth.mjs';
@@ -55,6 +56,13 @@ try{
   assert.equal(await a.evaluate('document.querySelector(".production-note-dialog textarea").value'),notice);
   assert.equal(sqlite.prepare('SELECT count(*) n FROM production_notes').get().n,0);
   state.failWrites=false;
+  const token=await a.evaluate('sessionStorage.getItem("hpmServerToken")');
+  sqlite.prepare('DELETE FROM portal_sessions WHERE token_hash=?').run(createHash('sha256').update(token).digest('hex'));
+  await click(a,'.production-note-dialog [type=submit]');
+  await a.wait('!window.hpmServerUser&&document.querySelector(".production-note-dialog")?.dataset.resumeAfterLogin==="true"');
+  await login(a,'owner',state.password);
+  await a.wait('document.querySelector(".production-note-dialog")?.open');
+  assert.equal(await a.evaluate('document.querySelector(".production-note-dialog textarea").value'),notice);
   await click(a,'.production-note-dialog [type=submit]');
   await waitNote(a,noteFor(home,'SPEC-A'),notice);
   assert.equal(await a.evaluate('document.querySelector("[data-home-production-count=overdue]").textContent'),'2');
@@ -86,4 +94,7 @@ try{
   assert.equal(await a.evaluate(`document.querySelector(${JSON.stringify(noteFor(home,'SPEC-A'))})===null`),true);
   assert.deepEqual(qa.errors,[]);
   console.log('PASS production notes: mobile home, ops list, saved multiline remarks, failed-draft retention, separate approved session, real XLSX re-import, reordered rows, revised PND, completed row retention.');
+}catch(error){
+  if(qa.errors.length)console.error(qa.errors);
+  throw error;
 }finally{await qa.close();await state.close();}

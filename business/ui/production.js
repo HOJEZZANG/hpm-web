@@ -9,7 +9,7 @@ import {processStateLabels} from './production-view.js?v=20261124-requests';
 
 import {createProductionPriority} from './production-priority.js?v=20261124-layout';
 import {createProductionAdherence} from './production-adherence.js?v=20261124-requests';
-import {loadProductionNotes,productionNoteCell} from './production-notes.js?v=20261209-hpm';
+import {loadProductionNotes,productionNoteCell} from './production-notes.js?v=20261209-notes-session';
 const koreanTime=value=>value?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'}).format(new Date(value))+' (한국시간)':'미등록';
 const emptySelection=()=>({equipment:'',process:null,status:'all',risk:'all'});
 export async function init(root){
