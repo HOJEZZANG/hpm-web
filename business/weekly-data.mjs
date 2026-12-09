@@ -29,6 +29,16 @@ export function weekLabel(range) {
 }
 export const combinedPlan=record=>Object.hasOwn(record,'planAction')?record.planAction:[record.plan?`계획: ${record.plan}`:'',record.action?`실행: ${record.action}`:''].filter(Boolean).join('\n');
 export const weeklyAnchor=row=>weeklyDate(row.date)||weeklyDate(row.day);
+const registeredAt=value=>{
+  if(typeof value!=='string'||!weeklyDate(value.slice(0,10))||!/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value))return Infinity;
+  const ms=Date.parse(value);
+  return Number.isFinite(ms)?ms:Infinity;
+};
+export function weeklyRegistrationOrder(a,b){
+  const first=registeredAt(a.createdAt),second=registeredAt(b.createdAt);
+  if(first!==second)return first-second;
+  return a.id<b.id?-1:a.id>b.id?1:0;
+}
 export function weeklyView(record,day='') {
   const anchor=weeklyAnchor({...record,day});
   return {...record,referenceDate:anchor,...(anchor?meetingRange(anchor):{meetingDate:'',weekStart:'',weekEnd:'',weekBasis:''}),planAction:combinedPlan(record),pndDate:pndDate(record.pnd),unresolvedWeek:!anchor,legacyDay:anchor?'':day};

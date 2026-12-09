@@ -2,6 +2,7 @@ import {parseProductionSheet,validateMetadata,normalizeProductionRow} from '../p
 import {productionLimits as L,byteLength} from '../production-limits.mjs';
 import {ensure} from '../domain.mjs';
 import {productionWorkbook} from '../production-export.mjs';
+import {writeTable} from '../ooxml.mjs';
 import {productionView,ahuView} from './production-view.js?v=20261124-requests';
 import {productionDisplay} from './production-display.js';
 import {parseAhuPreparedSheet} from '../production-ahu-sheet.mjs';
@@ -20,6 +21,9 @@ self.onmessage=async({data:m})=>{try{
   }else if(m.type==='view'){
     result=m.part==='part2'?ahuView(m.records,m.filters,m.selection,m.today):productionView(m.records,m.filters,m.equipment,m.selection,m.today);
     result.display=productionDisplay(result,m.part,m.equipment);
-  }else if(m.type==='export'){const bytes=productionWorkbook(m.columns,m.rows,{date1904:m.date1904});self.postMessage({id:m.id,result:{bytes:bytes.buffer}},[bytes.buffer]);return;}
+  }else if(m.type==='export'||m.type==='exportWeekly'){
+    const bytes=m.type==='exportWeekly'?writeTable(m.columns,m.rows,'주간 팀 공정 회의록'):productionWorkbook(m.columns,m.rows,{date1904:m.date1904});
+    self.postMessage({id:m.id,result:{bytes:bytes.buffer}},[bytes.buffer]);return;
+  }
   else throw Error('지원하지 않는 처리입니다.');self.postMessage({id:m.id,result});
 }catch(e){self.postMessage({id:m.id,error:e.message});}};

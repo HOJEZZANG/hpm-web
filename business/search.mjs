@@ -9,7 +9,7 @@ export async function search(env,u,url){
     const {results}=await env.DB.prepare(`SELECT * FROM ${table} WHERE data LIKE ? ESCAPE '\\' ORDER BY updated_at DESC LIMIT 30`).bind(pattern).all();
     records.push(...results.map(r=>{const d=JSON.parse(r.data);return {type,id:r.id,label:type==='weekly'?[d.project,d.product].filter(Boolean).join(' / '):d.title||d.product||d.name||d.number||d.factory,...(type==='weekly'?{date:weeklyAnchor({...d,day:r.day})}:{})};}));
   }
-  for(const [type,table,label,columns] of [['issue','issues','title',['title','description','project_no']],['as','as_events','hull_no',['hull_no','yard','as_detail','worker_info']],['team','team_events','title',['title','detail','location','members']]]){
+  for(const [type,table,label,columns] of [['issue','issues',"CASE WHEN product<>'' THEN title || ' / ' || product ELSE title END",['title','description','project_no','product']],['as','as_events','hull_no',['hull_no','yard','as_detail','worker_info']],['team','team_events','title',['title','detail','location','members']]]){
     const {results}=await env.DB.prepare(`SELECT id,${label} AS label FROM ${table} WHERE ${columns.map(c=>`${c} LIKE ? ESCAPE '\\'`).join(' OR ')} LIMIT 30`).bind(...columns.map(()=>pattern)).all();records.push(...results.map(r=>({...r,type})));
   }
   for(const [type,table] of [['production','production_rows']]){

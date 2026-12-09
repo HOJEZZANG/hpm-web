@@ -11,6 +11,22 @@ async function req(env,path,method='GET',body,token=TOKEN){const r=await worker.
 function seed(env,id,data,day=data.date||''){env.sqlite.prepare('INSERT INTO weekly_issues(id,owner,data,day,created_at,updated_at) VALUES(?,?,?,?,?,?)').run(id,'owner',JSON.stringify(data),day,'2026-10-01','2026-10-01');}
 const stored=(env,id)=>JSON.parse(env.sqlite.prepare('SELECT data FROM weekly_issues WHERE id=?').get(id).data);
 
+test('weekly records sort by immutable registration time with stable ID fallback',async()=>{
+  const env=makeEnv();
+  for(const id of ['legacy-b','late','equal-b','equal-a','legacy-a'])seed(env,id,{...record,createdAt:'1900-01-01T00:00:00Z'});
+  const setStamp=env.sqlite.prepare('UPDATE weekly_issues SET created_at=? WHERE id=?');
+  setStamp.run('2026-10-31T07:00:00Z','late');
+  setStamp.run('2026-10-31T05:00:00Z','equal-b');
+  setStamp.run('2026-10-31T14:00:00+09:00','equal-a');
+  setStamp.run('','legacy-a');
+  const query='weekly?week=2026-10-31',expected=['equal-a','equal-b','late','legacy-a','legacy-b'];
+  const order=async()=>(await req(env,query)).records.map(row=>row.id);
+  assert.deepEqual(await order(),expected);
+  const edited=await req(env,'weekly/equal-a','PUT',{revision:1,manager:'새 담당자',part:'1 PART'});
+  assert.equal(edited.record.createdAt,'2026-10-31T14:00:00+09:00');
+  assert.deepEqual(await order(),expected);
+});
+
 test('weekly date-only Sunday/Saturday, month/year boundaries and Korea rollover',()=>{
   for(const [day,start,end,label]of [
     ['2026-10-25','2026-10-25','2026-10-31','2026.10.25 ~ 10.31'],['2026-10-31','2026-10-25','2026-10-31','2026.10.25 ~ 10.31'],

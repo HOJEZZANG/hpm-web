@@ -12,7 +12,7 @@ export function issueLeadEvidence(record,today){
 }
 export function analyzeIssues(records,filters={},today=new Date(Date.now()+9*3600000).toISOString().slice(0,10)){
   if(filters.start&&filters.end&&filters.start>filters.end)throw Error('종료일은 시작일 이후여야 합니다.');
-  const items=records.filter(r=>(!filters.start&&!filters.end||day(r.occurDate)!==null&&(!filters.start||r.occurDate>=filters.start)&&(!filters.end||r.occurDate<=filters.end))&&['product','process','responsibleDept'].every(key=>!filters[key]||filters[key]==='전체'||(r[key]||'미분류')===filters[key]));
+  const items=records.filter(r=>(!filters.start&&!filters.end||day(r.occurDate)!==null&&(!filters.start||r.occurDate>=filters.start)&&(!filters.end||r.occurDate<=filters.end))&&['product','process','responsibleDept'].every(key=>!filters[key]||(key!=='product'&&filters[key]==='전체')||(r[key]||'미분류')===filters[key]));
   const completed=items.filter(r=>isCompletedIssueStatus(r.status)),open=items.filter(r=>!isCompletedIssueStatus(r.status)),now=day(today),warnings=open.filter(r=>day(r.processPnd)!==null&&day(r.processPnd)-now<=7),overdue=warnings.filter(r=>day(r.processPnd)<now);
   const leadEvidence=completed.map(record=>issueLeadEvidence(record,today)),leadIncluded=leadEvidence.filter(r=>!r.reasons.length),leadExcludedRows=leadEvidence.filter(r=>r.reasons.length),leads=leadIncluded.map(r=>r.days);
   const grouped=key=>items.reduce((out,r)=>{const name=String((key==='status'?normalizeIssueStatus(r[key]):r[key])||'미분류');out[name]=(out[name]||0)+1;return out;},{}),trend=items.filter(r=>day(r.occurDate)!==null).reduce((out,r)=>{const name=r.occurDate.slice(0,7);out[name]=(out[name]||0)+1;return out;},{});

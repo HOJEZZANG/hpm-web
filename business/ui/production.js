@@ -9,6 +9,7 @@ import {processStateLabels} from './production-view.js?v=20261124-requests';
 
 import {createProductionPriority} from './production-priority.js?v=20261124-layout';
 import {createProductionAdherence} from './production-adherence.js?v=20261124-requests';
+import {loadProductionNotes,productionNoteCell} from './production-notes.js?v=20261209-hpm';
 const koreanTime=value=>value?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'}).format(new Date(value))+' (한국시간)':'미등록';
 const emptySelection=()=>({equipment:'',process:null,status:'all',risk:'all'});
 export async function init(root){
@@ -35,7 +36,7 @@ async function initPart(root,part){
   root.innerHTML=`<div role="status" aria-live="polite" data-message class="business-message"></div>${productionImportPanel(part)}<p data-production-progress role="status" aria-live="polite"></p><form class="card production-filters" data-filters aria-label="생산자료 검색·필터"><div class="production-filter-heading"><h2>검색·필터</h2></div><div class="production-filter-main">${field('q','검색','search')}${field('equipment','장비 구분','select',{values:[['','전체']]})}<button type="submit" class="btn primary">조회</button>${button('전체 조건 해제','data-clear-filters')}</div><details data-filter-panel><summary>상세 필터</summary><div class="business-form">${filterKeys.map(k=>field(k,k,'select',{values:[['','전체']]})).join('')}${field('from','PND 시작','date')}${field('to','PND 종료','date')}</div></details></form><section data-performance-requests aria-label="실적처리 요청 목록"></section><section data-production-priority aria-label="우선 점검 대상"></section><section data-summary tabindex="-1" aria-label="핵심 현황 건수"></section><section data-production-adherence aria-label="PND 도래 대상 현재 완료율"></section><section data-list aria-label="선택 조건의 상세 목록"></section>`;
   let loaded=false,chartOpen=true;const requests=createPerformanceRequests(root,part,{ensureLatest:()=>load()}),adherence=createProductionAdherence(root,part),priority=createProductionPriority(root,part,{rowActions:row=>requests.rowControl(row),headerAction:rows=>requests.scopeControl("priority",rows),onRender:()=>{requests.sync();if(loaded)renderChart();}});
   let chartGroups=[],batch='',all=[],equipment='',view={records:[],groups:[]},page=0,meta=null,epoch=0,viewEpoch=0,closed=false,selection=emptySelection(),filterTimer;
-  const engine=xlsxClient(),form=$('[data-filters]',root),columns=['PND','Yard',{label:'Hull No.',key:'HullNo'},{label:'제품 규격',value:r=>r['규격']??r['제품 규격']??''},'수량','현공정',...(!ahu?[{label:'장비',value:r=>productionEquipment(r,equipment)},'작업장']:[]),'LINE 5000','Work Order','품번',...(!ahu?['FAT']:[])];
+  const engine=xlsxClient(),form=$('[data-filters]',root),columns=['PND','Yard',{label:'Hull No.',key:'HullNo'},{label:'제품 규격',value:r=>r['규격']??r['제품 규격']??''},'수량','현공정',...(!ahu?[{label:'장비',value:r=>productionEquipment(r,equipment)},'작업장']:[]),'LINE 5000','Work Order','품번',...(!ahu?['FAT']:[]),{label:'점검 비고',className:'production-note-col',render:productionNoteCell}];
   const active=()=>root.isConnected&&!closed,filters=()=>Object.fromEntries(new FormData(form));
   let appliedFilters=filters();
   function renderList(){
@@ -47,13 +48,14 @@ async function initPart(root,part){
     if(selected.risk!=='all')conditions.push(button((selected.risk==='overdue'?'PND 경과':'14일 내 PND 도래')+' ×','data-clear-condition="risk"'));
     $('[data-list]',root).innerHTML=`<div class="production-list-heading"><h2>조회 결과 ${view.records.length}건</h2>${button('선택 조건 해제','data-clear-selection')}</div><div class="production-tabs" role="group" aria-label="PND 목록 구분">${[['all','전체'],['overdue','PND 경과'],['upcoming','14일 내 PND 도래']].map(([key,label])=>button(label,`data-risk-tab="${key}" aria-pressed="${selected.risk===key}"`)).join('')}</div><p class="production-table-scope">머리글 선택: 현재 검색 결과 ${view.records.length}건 · 모든 페이지</p><div class="production-conditions" aria-label="현재 조회 조건">${conditions.join('')||'<span>전체 자료</span>'}</div>${productionTable(columns.map(c=>typeof c==='string'?{key:c,label:c,className:c==='PND'?'production-date-col':c==='현공정'?'production-process-col':c==='수량'?'production-number-col':'',...(c==='현공정'?{render:r=>productionProcess(r[c],part)}:{})}:c),view.records.slice(page*100,(page+1)*100),{select:row=>requests.rowControl(row),selectAll:requests.scopeControl("results",view.records)})}<div class="business-toolbar">${page?button('이전 100건','data-plan-prev'):''}<span>${view.records.length?page*100+1:0}~${Math.min((page+1)*100,view.records.length)} / ${view.records.length}건</span>${(page+1)*100<view.records.length?button('다음 100건','data-plan-next'):''}</div>`;requests.sync();
   }
+  function refreshListNotes(){void loadProductionNotes($('[data-list]',root),part,batch);}
   function render(){
     selection=view.selection;requests.setVisible(view.records);priority.update(view.records,{today:view.today});const s=view.display.summary;
     const labels={total:'전체 계획',active:'진행 중',ready:stateLabels.ready,unknown:'공정 미기재·미분류'};
     const pressed=key=>key==='total'?selection.status==='all'&&selection.risk==='all':selection.status===key&&selection.risk==='all';
     $('[data-summary]',root).innerHTML=`<div class="production-summary-heading"><h2>${ahu?'2파트':'1파트'} 현황</h2><span>현재 조건 · 원본 행 1개 = 1건</span></div><div class="production-summary-line">${['total','active','ready','unknown'].map(key=>'<button type="button" class="production-kpi" data-kpi="'+key+'" aria-pressed="'+pressed(key)+'"><span>'+labels[key]+'</span><strong>'+s[key]+'<small>건</small></strong>'+(key==='total'?'<small class="production-quantity" data-total-quantity>수량 '+s.quantity.toLocaleString('ko-KR')+'대</small>':'')+'</button>').join('')}</div><div class="production-risk-line">${[['overdue','PND 경과'],['upcoming','14일 내 PND 도래']].map(([key,label])=>'<button type="button" class="btn outline production-risk" data-kpi="'+key+'" aria-pressed="'+(selection.risk===key)+'">'+label+' <strong>'+s[key]+'</strong>건</button>').join('')}<span>명확한 미완료 공정만 집계합니다.</span></div><details class="production-count-guide"><summary>집계 기준 · 날짜 제외 ${s.missingPnd+s.invalidPnd}건</summary><p>한국 날짜 ${esc(view.today)} 기준 · 경과: 오늘 이전 · 예정: 오늘~13일 후, 오늘 포함 14일. PND 누락 ${s.missingPnd}건 · 해석 불가 ${s.invalidPnd}건.</p><p>납품준비(납품준비 [APR], APR 포함)와 명시적 ‘완료’를 완료로 판정합니다. 공정 미기재·미분류는 미완료·지연으로 확정하지 않습니다. 날짜 누락·오류는 날짜 집계에서 제외합니다. 완료 상태만으로 실제 출하나 납기 준수를 추정하지 않습니다.</p><p>전체 = 진행 중 + ${esc(stateLabels.ready)} + 공정 미기재·미분류. 원본 장비명과 공정 판정은 유지하며 수량은 별도로 합산합니다.</p></details>`;
     adherence.update(view.records,{today:view.today});
-    renderList();
+    renderList();refreshListNotes();
   }
   function renderChart(){if(!loaded)return;const graphOpen=chartOpen;
     chartGroups=view.display.groups;const groups=chartGroups,max=Math.max(10,Math.ceil(Math.max(0,...groups.map(g=>g.total))/10)*10),selectedGroup=groups.find(g=>g.name===selection.equipment);
@@ -99,8 +101,8 @@ async function initPart(root,part){
     if(b.dataset.device!==undefined||b.dataset.overdueDevice!==undefined){const g=chartGroups[Number(b.dataset.device??b.dataset.overdueDevice)];selection={equipment:g.name,process:null,status:b.dataset.deviceStatus||'all',risk:b.dataset.overdueDevice!==undefined?'overdue':'all'};update=true;}
     if(b.dataset.step!==undefined){const g=chartGroups.find(g=>g.name===selection.equipment);selection={...selection,process:g.steps[Number(b.dataset.step)].name,status:'all',risk:'all'};update=true;}
     if(update)void run(root,null,async()=>{await apply();if(b.dataset.kpi||b.dataset.riskTab||b.dataset.step!==undefined||b.dataset.overdueDevice!==undefined||b.dataset.deviceStatus)$('[data-list]',root).scrollIntoView({block:'start',behavior:'smooth'});});
-    if(b.hasAttribute('data-plan-next')){page=Math.min(page+1,Math.max(0,Math.ceil(view.records.length/100)-1));renderList();}
-    if(b.hasAttribute('data-plan-prev')){page=Math.max(0,page-1);renderList();}
+    if(b.hasAttribute('data-plan-next')){page=Math.min(page+1,Math.max(0,Math.ceil(view.records.length/100)-1));renderList();refreshListNotes();}
+    if(b.hasAttribute('data-plan-prev')){page=Math.max(0,page-1);renderList();refreshListNotes();}
   });
   $('[data-export]',root).onclick=e=>void run(root,e.currentTarget,async()=>{
     if(!batch)throw Error('반영된 생산자료가 없습니다.');const exportBatch=batch,exportMeta=meta,wanted=new Set(view.records.map(r=>r.id)),snapshot=view.records.slice();
@@ -113,7 +115,7 @@ async function initPart(root,part){
   await wireProductionImports(root,async()=>{await load();$('[data-summary]',root).focus({preventScroll:true});},part);
   root.hpmGetState=()=>({page,selection,adherence:adherence.getState(),priority:priority.getState()});root.hpmLoadState=async()=>{};
   root.hpmOpenRecord=record=>run(root,null,async()=>{form.reset();form.elements.q.value=record.query||'';selection=emptySelection();await apply();$('[data-list]',root).scrollIntoView({block:'start'});});
-  root.hpmRestoreState=async saved=>{selection=saved?.selection||emptySelection();await run(root,null,async()=>{await apply();page=Math.max(0,Math.min(saved?.page||0,Math.ceil(view.records.length/100)-1));renderList();adherence.restore(saved?.adherence);priority.restore(saved?.priority);});};
+  root.hpmRestoreState=async saved=>{selection=saved?.selection||emptySelection();await run(root,null,async()=>{await apply();page=Math.max(0,Math.min(saved?.page||0,Math.ceil(view.records.length/100)-1));renderList();refreshListNotes();adherence.restore(saved?.adherence);priority.restore(saved?.priority);});};
   root.hpmRefresh=()=>{root.hpmPending=run(root,null,load);return root.hpmPending;};
   await run(root,null,load);
   const refresh=()=>{if(active()&&root.closest('#productionPage')?.classList.contains('active')&&!document.hidden&&root.getAttribute('aria-busy')!=='true'&&root.dataset.importBusy!=='true')void root.hpmRefresh();};

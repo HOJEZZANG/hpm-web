@@ -7,6 +7,44 @@ const state=await startTestServer(),qa=await browser(process.argv[2],state.url),
 try{
   const t=await qa.tab();await t.wait('document.documentElement.dataset.auth==="anonymous"');await t.call('Emulation.setTimezoneOverride',{timezoneId:'America/Los_Angeles'});
   await t.evaluate(`authUserId.value='owner';authPassword.value=${JSON.stringify(state.password)};void submitAuth()`);await t.wait('window.hpmServerUser?.id==="owner"&&issuesLoaded&&calendarState.as.loaded');await t.evaluate('await navigatePortal("issue","manage");resetForm()');
+  const selectProduct=value=>t.evaluate(`product.value=${JSON.stringify(value)};product.dispatchEvent(new Event('change',{bubbles:true}))`);
+  const saveProduct=()=>t.evaluate('document.getElementById("issueForm").requestSubmit()');
+  await selectProduct('UNIT COOLER');
+  await t.evaluate('description.value="합성 제품명 목록 검증"');
+  await saveProduct();await t.wait('!issueBusy&&issues.some(i=>i.product==="UNIT COOLER")');
+  const unitId=await t.evaluate('issues.find(i=>i.product==="UNIT COOLER").id');
+  await t.evaluate(`editIssue(${JSON.stringify(unitId)})`);
+  assert.equal(await t.evaluate('product.value'),'UNIT COOLER');
+  await t.evaluate('resetForm();description.value="별도 합성 제품명 검증"');
+  await selectProduct('__custom_issue_product__');
+  assert.equal(await t.evaluate('document.getElementById("issueCustomProductField").hidden'),false);
+  await t.evaluate('customIssueProduct.value="   "');await saveProduct();
+  assert.match(await t.evaluate('issueFeedback.textContent'),/제품명을 확인/);
+  await t.evaluate('customIssueProduct.value="  하우징 직접 입력  "');await saveProduct();
+  await t.wait('!issueBusy&&issues.some(i=>i.product==="하우징 직접 입력")');
+  const customId=await t.evaluate('issues.find(i=>i.product==="하우징 직접 입력").id');
+  await t.evaluate(`editIssue(${JSON.stringify(customId)})`);
+  assert.equal(await t.evaluate('customIssueProduct.value'),'하우징 직접 입력');
+  await t.evaluate('customIssueProduct.value="합성 자작 냉각기";customIssueProduct.dispatchEvent(new Event("input",{bubbles:true}))');
+  await saveProduct();await t.wait('!issueBusy&&issues.some(i=>i.product==="합성 자작 냉각기")');
+  await t.evaluate('keywordFilter.value="자작 냉각기";applyFilters()');
+  assert.deepEqual(await t.evaluate('currentFiltered.map(i=>i.product)'),['합성 자작 냉각기']);
+  await t.evaluate('keywordFilter.value="";productFilter.value="UNIT COOLER";applyFilters()');
+  assert.deepEqual(await t.evaluate('currentFiltered.map(i=>i.product)'),['UNIT COOLER']);
+  await t.evaluate('productFilter.value="합성 자작 냉각기";applyFilters()');
+  assert.deepEqual(await t.evaluate('currentFiltered.map(i=>i.product)'),['합성 자작 냉각기']);
+  await t.evaluate(`openIssueDetails(${JSON.stringify(customId)})`);
+  assert(await t.evaluate('issueDetailBody.textContent.includes("합성 자작 냉각기")'));
+  await t.evaluate('issueDetailDialog.close();resetFilters();await navigatePortal("issue","dashboard")');
+  for(const name of ['UNIT COOLER','합성 자작 냉각기']){
+    await t.evaluate(`statProduct.value=${JSON.stringify(name)};renderStatistics()`);
+    assert.equal(await t.evaluate('statTotal.textContent'),'1');
+    const search=await t.evaluate(`await apiRequest('/api/business/search?q='+encodeURIComponent(${JSON.stringify(name)}))`);
+    assert(search.records.some(row=>row.type==='issue'&&row.label.includes(name)));
+  }
+  await t.evaluate(`window.__issueCsv='';const make=URL.createObjectURL;URL.createObjectURL=blob=>{if(blob.type.includes('text/csv'))blob.text().then(text=>window.__issueCsv=text);return make(blob)};exportCsv()`);
+  await t.wait('window.__issueCsv.includes("UNIT COOLER")&&window.__issueCsv.includes("합성 자작 냉각기")');
+  await t.evaluate('resetStatFilter();await navigatePortal("issue","manage");resetForm()');
   assert.equal(await t.evaluate('occurDate.value'),new Date(Date.now()+9*3600000).toISOString().slice(0,10));assert.equal(await t.evaluate('document.querySelector("label[for=issueExtra_productNo]").textContent'),'제품 규격');assert.equal(await t.evaluate('document.getElementById("issueExtra_productNo").placeholder'),'예: HKA-08SN');assert.deepEqual(await t.evaluate('[...document.querySelectorAll("#issueForm [required]")].map(n=>n.id)'),['description']);
   const removed=['title','registerDate','projectNo','process','issueType','priority','feedbackOwner','finder','verifier','prevention','causeFeedback','issueExtra_part','issueExtra_factory','followupFlag','issueAdditional','historyTimeline'];assert.equal(await t.evaluate(JSON.stringify(removed)+'.some(id=>document.querySelector("#issueForm #"+id))'),false);
   assert.equal(await t.evaluate('[...document.querySelectorAll("#issueRecordsPane button,#issueRecordsPane label")].some(n=>/CSV 내보내기|발표 전 점검|발표용 HTML|백업파일/.test(n.textContent))'),false);
@@ -33,8 +71,8 @@ try{
   }
   await t.shot(dir+'/detail-photos-narrow.png');
   assert(await t.evaluate('document.getElementById("issueDetailBody").textContent.includes("제품 규격")'));assert.equal(await t.evaluate('document.querySelector("[data-legacy-issue]").open'),false);assert.equal(await t.evaluate('document.querySelector("[data-issue-history]").open'),false);assert.equal(await t.evaluate('document.querySelectorAll("[data-legacy-issue] input,[data-legacy-issue] textarea").length'),0);assert(await t.evaluate('document.querySelector("[data-legacy-issue]").textContent.includes("보존할 원인")'));assert.equal(await t.evaluate('[...document.querySelectorAll("[data-legacy-issue] dt")].some(n=>n.textContent==="우선순위")'),false);
-  await t.evaluate(`document.getElementById('editIssueDetail').click();processPnd.value=todayStr();processPnd.dispatchEvent(new Event('input',{bubbles:true}));status.value='조치중';status.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('issueForm').requestSubmit()`);await t.wait('!issueBusy&&homeOverdueIssues.textContent==="1"');assert.equal(await t.evaluate('homeOpenIssues.textContent'),'1');
-  await t.evaluate(`editIssue(${JSON.stringify(id)});status.value='조치완료';status.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('issueForm').requestSubmit()`);await t.wait('!issueBusy&&homeOpenIssues.textContent==="0"&&homeOverdueIssues.textContent==="0"');assert.equal(state.env.sqlite.prepare('SELECT title FROM issues WHERE id=?').get(id).title,hidden.title);
+  await t.evaluate(`document.getElementById('editIssueDetail').click();processPnd.value=todayStr();processPnd.dispatchEvent(new Event('input',{bubbles:true}));status.value='조치중';status.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('issueForm').requestSubmit()`);await t.wait('!issueBusy&&homeOverdueIssues.textContent==="1"');assert.equal(await t.evaluate('homeOpenIssues.textContent'),'3');
+  await t.evaluate(`editIssue(${JSON.stringify(id)});status.value='조치완료';status.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('issueForm').requestSubmit()`);await t.wait('!issueBusy&&homeOpenIssues.textContent==="2"&&homeOverdueIssues.textContent==="0"');assert.equal(state.env.sqlite.prepare('SELECT title FROM issues WHERE id=?').get(id).title,hidden.title);
   await t.evaluate(`await apiRequest('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'form-member',name:'합성 일반 사용자',password:'001234'})});await apiRequest('/api/auth/users/form-member',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'active'})})`);const member=await qa.tab();await member.evaluate(`authUserId.value='form-member';authPassword.value='001234';void submitAuth()`);await member.wait('window.hpmServerUser?.id==="form-member"&&issuesLoaded');assert.equal(await member.evaluate(`canDeleteIssue(issues.find(i=>i.id===${JSON.stringify(id)}))`),false);assert.equal(await member.evaluate(`(await authorizedFetch('/api/issues/${id}',{method:'DELETE'})).status`),403);assert.equal(await member.evaluate(`(await authorizedFetch('/api/auth/users')).status`),403);assert.equal((await fetch(state.url+'/api/issues')).status,401);assert.equal((await fetch(state.url+'/api/photos/'+before)).status,401);
   assert.deepEqual(qa.errors,[]);console.log('PASS issue form: minimum/no-photo create, free-text product spec, omitted legacy fields/title/owner/raw history preservation, before/after previews/keyboard zoom/cancelled removal and R2 categories, reload reads, collapsed read-only legacy/history, explicit state/PND counts, removed toolbar, admin/member/anonymous permissions, light/dark PC-side-by-side/mobile-stacked photos at 4 widths.');
 }finally{await qa.close();await state.close();}

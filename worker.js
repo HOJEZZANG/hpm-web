@@ -200,6 +200,10 @@ async function saveIssue(request, env, id, user) {
   const old = await env.DB.prepare('SELECT * FROM issues WHERE id = ?').bind(id).first();
   const previous=old ? {...Object.fromEntries(Object.entries(fields).map(([key,column])=>[key,old[column]??''])),followupFlag:bool(old.followup_flag),sample:bool(old.sample),images:array(old.images),afterImages:array(old.after_images),history:array(old.history)} : {occurDate:koreanToday()};
   const issue = validateIssue({...previous,...body,history:body.history??[]}, id, old);
+  if(Object.hasOwn(body,'product')&&issue.product!==old?.product&&issue.product){
+    issue.product=issue.product.trim();
+    if(!issue.product||issue.product==='직접입력')throw new ApiError(400,'실제 제품명을 입력하세요.');
+  }
   // The primary-key namespace makes the number stable on retry and unique for new records.
   // Existing management numbers are immutable, including legacy formats.
   issue.issueNo = old ? old.issue_no || '' : 'HPM-'+id;

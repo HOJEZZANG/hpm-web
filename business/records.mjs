@@ -1,17 +1,17 @@
 import {ensure,date,isoWeek,addDays,validateRecord} from './domain.mjs';
 import {bodyJson} from './http.mjs';
 import {collections,adminTypes,idOk,now,readRow,admin,own} from './access.mjs';
-import {weeklyDate,meetingRange,weeklyAnchorSql,weeklyView} from './weekly-data.mjs';
-const view=(row,type)=>type==='weekly'?weeklyView(readRow(row),row.day):readRow(row);
+import {weeklyDate,meetingRange,weeklyAnchorSql,weeklyView,weeklyRegistrationOrder} from './weekly-data.mjs';
+const view=(row,type)=>type==='weekly'?weeklyView({...readRow(row),id:row.id,createdAt:row.created_at},row.day):readRow(row);
 async function listRecords(env,type,url){
   const table=collections[type];let sql=`SELECT * FROM ${table}`,args=[];
   if(type==='weekly'){
     let range=null;
     if(url.searchParams.get('week')){range=meetingRange(date(url.searchParams.get('week')));sql+=` WHERE (${weeklyAnchorSql}) BETWEEN ? AND ?`;args=[range.weekStart,range.weekEnd];}
     else sql+=` WHERE (${weeklyAnchorSql}) IS NOT NULL`;
-    const [{results},{results:legacy}]=await Promise.all([env.DB.prepare(sql+' ORDER BY updated_at DESC, id LIMIT 2001').bind(...args).all(),env.DB.prepare(`SELECT * FROM ${table} WHERE (${weeklyAnchorSql}) IS NULL ORDER BY updated_at DESC, id LIMIT 2001`).all()]);
+    const [{results},{results:legacy}]=await Promise.all([env.DB.prepare(sql+' LIMIT 2001').bind(...args).all(),env.DB.prepare(`SELECT * FROM ${table} WHERE (${weeklyAnchorSql}) IS NULL LIMIT 2001`).all()]);
     ensure(results.length<=2000&&legacy.length<=2000,'조회 범위가 큽니다. 관리자에게 문의하세요.',413);
-    return {records:results.map(r=>view(r,type)),legacyRecords:legacy.map(r=>view(r,type)),range};
+    return {records:results.map(r=>view(r,type)).sort(weeklyRegistrationOrder),legacyRecords:legacy.map(r=>view(r,type)).sort(weeklyRegistrationOrder),range};
   }
   if(type==='safety'&&url.searchParams.get('week')){
     const week=isoWeek(date(url.searchParams.get('week'))).monday;sql+=' WHERE day>=? AND day<=?';args=[week,addDays(week,6)];

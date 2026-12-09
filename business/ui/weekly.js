@@ -1,9 +1,16 @@
 import {canManageWeekly,weeklyPage,weeklyPageSize,deleteWeeklyRecords} from './weekly-actions.js?v=20261125-mobile';
 import {$,api,esc,today,uid,user,isAdmin,field,table,button,shell,run,message,jsonOptions,protectForm} from './common.js?v=20261027-access';
-import {weeklyDate,meetingDate,meetingRange,weekLabel,pndDate,combinedPlan} from '../weekly-data.mjs?v=20261031-meeting';
+import {weeklyDate,meetingDate,meetingRange,weekLabel,pndDate,combinedPlan,weeklyRegistrationOrder} from '../weekly-data.mjs?v=20261209-hpm';
+import {xlsxClient} from './xlsx-client.js?v=20261209-hpm';
 
 const fields=[['date','등록 회의일','date',{required:true,value:meetingDate(today())}],['part','파트','select',{values:['1 PART','2 PART','3 PART']}],['project','프로젝트명','text',{max:200}],['product','제품','text',{required:true,max:200}],['manager','담당자','text',{required:true,max:100}],['pnd','PND','date'],['problem','현황','textarea',{required:true,wide:true}],['planAction','계획·실행','textarea',{wide:true,max:5000}],['remark','비고','textarea',{wide:true}]];
-const columns=[{label:'파트',key:'part'},{label:'프로젝트명',key:'project'},{label:'제품',key:'product'},{label:'현황',key:'problem'},{label:'담당자',key:'manager'},{label:'PND',key:'pnd',value:r=>pndDate(r.pnd)||r.pnd},{label:'비고',key:'remark'}];
+const columns=[
+  {label:'파트',key:'part',width:12},{label:'프로젝트명',key:'project',width:18},
+  {label:'제품',key:'product',width:18},{label:'현황',key:'problem',width:60,wrap:true},
+  {label:'비고',key:'remark',width:48,wrap:true},{label:'담당자',key:'manager',width:12},
+  {label:'PND',key:'pnd',width:16,value:r=>pndDate(r.pnd)||r.pnd}
+];
+const columnValue=(column,row)=>column.value?column.value(row):row[column.key];
 const meetingInfo=r=>r.meetingDate?`회의일 ${r.meetingDate.replaceAll('-','.')}\n${weekLabel(r)}`:weekLabel(r);
 const filterControl=c=>{
   const label=esc(c.label);
@@ -11,15 +18,19 @@ const filterControl=c=>{
   if(c.key==='pnd')return `<select data-weekly-filter="pndMode" aria-label="PND 조건"><option value="">전체</option><option value="range">날짜 범위</option><option value="empty">미입력</option><option value="text">날짜 미확인</option></select><div data-pnd-range hidden><label>시작<input type="date" data-weekly-filter="pndFrom" aria-label="PND 시작일"></label><label>종료<input type="date" data-weekly-filter="pndTo" aria-label="PND 종료일"></label></div>`;
   return `<input type="search" data-weekly-filter="${c.key}" aria-label="${label} 검색" placeholder="검색" autocomplete="off">`;
 };
-const tableHead=filters=>`<colgroup>${filters?'<col class="weekly-col-select">':''}${columns.map(c=>`<col class="weekly-col-${c.key}">`).join('')}</colgroup><thead><tr>${filters?'<th scope="col" class="weekly-select"><label><input type="checkbox" data-weekly-all aria-label="현재 페이지의 삭제 가능한 행 전체 선택"><span class="weekly-sr-only">현재 페이지 전체 선택</span></label></th>':''}${columns.map(c=>`<th scope="col"><span class="weekly-column-title">${esc(c.label)}</span>${filters?filterControl(c):''}</th>`).join('')}</tr></thead>`;
-const reportRows=(rows,actions,selection)=>rows.length?rows.map(r=>`<tr data-weekly-id="${esc(r.id)}">${selection?'<td class="weekly-select">'+selection(r)+'</td>':''}${columns.map(c=>`<td data-column="${c.key}"${c.key==='pnd'&&pndDate(r.pnd)?' class="weekly-date"':''}>${['problem','remark'].includes(c.key)&&actions?'<span class="weekly-full-text">'+esc(c.value?c.value(r):r[c.key])+'</span><details class="weekly-mobile-text"><summary>'+esc(c.label)+' 전체 보기</summary><div>'+esc(c.value?c.value(r):r[c.key])+'</div></details>':esc(c.value?c.value(r):r[c.key])}${c.key==='project'&&actions?'<button type="button" class="btn outline weekly-mobile-detail" data-mobile-detail="'+esc(r.id)+'">상세</button>':''}${c.key==='remark'&&actions?actions(r):''}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${7+Boolean(selection)}">조건에 맞는 회의록이 없습니다.</td></tr>`;
+const tableHead=filters=>`<colgroup><col class="weekly-col-select">${columns.map(c=>`<col class="weekly-col-${c.key}">`).join('')}<col class="weekly-col-management"></colgroup>
+  <thead><tr><th scope="col" class="weekly-select">선택${filters?'<label><input type="checkbox" data-weekly-all aria-label="현재 페이지의 삭제 가능한 행 전체 선택"></label>':''}</th>
+  ${columns.map(c=>`<th scope="col"><span class="weekly-column-title">${esc(c.label)}</span>${filters?filterControl(c):''}</th>`).join('')}<th scope="col">관리</th></tr></thead>`;
+const reportRows=(rows,actions,selection)=>rows.length?rows.map(r=>`<tr data-weekly-id="${esc(r.id)}">
+  <td class="weekly-select">${selection?selection(r):''}</td>${columns.map(c=>`<td data-column="${c.key}"${c.key==='pnd'&&pndDate(r.pnd)?' class="weekly-date"':''}>${esc(columnValue(c,r))}</td>`).join('')}
+  <td data-column="management">${actions?actions(r):''}</td></tr>`).join(''):`<tr><td colspan="${columns.length+2}">조건에 맞는 회의록이 없습니다.</td></tr>`;
 const editable=r=>canManageWeekly(user(),r);
 const rangeText=day=>weeklyDate(day)?`회의일 ${meetingDate(day).replaceAll('-','.')} · 보고기간 ${weekLabel(meetingRange(day))}`:'기준일 확인 필요';
 const legacyWeek=r=>[r.key,r.monday,r.date,r.legacyDay,r.year&&r.week?`${r.year}년 ${r.week}주`:''].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' / ')||'기존 주간 정보 없음';
 const pndOriginal=r=>[r.pnd&&r.pnd!==pndDate(r.pnd)?r.pnd:'',r.legacyPnd].filter((v,i,a)=>v&&a.indexOf(v)===i).join('\n');
 
 export async function init(root){
-  shell(root,'주간 팀 공정 회의록','수요일 팀 공정 회의 기준 · 보고기간: 목요일~수요일',`<div class="business-toolbar weekly-toolbar"><h2 class="weekly-meeting-title">주간 팀 공정 회의록</h2>${field('week','회의일','date',{value:meetingDate(today())})}${button('이전 회의','data-prev-meeting')}${button('다음 회의','data-next-meeting')}<output data-query-range class="weekly-range"></output>${button('새로 조회','data-refresh')}${button('인쇄','data-weekly-print')}${button('회의용 확대','data-meeting aria-pressed="false"')}</div><div data-list class="weekly-results"></div><details class="card weekly-legacy" data-legacy hidden><summary>기준일 확인이 필요한 기존 기록 (<span data-legacy-count>0</span>)</summary><p>원래 기준일을 복원할 수 없어 보고기간에 포함하지 않은 기록입니다. 기존 주간 정보를 보존했습니다.</p><div data-legacy-list></div></details><details class="card" open data-editor><summary data-editor-title>신규 등록</summary><form class="business-form weekly-form">${fields.map(f=>field(...f)).join('')}<div class="wide business-toolbar"><button class="btn primary" type="submit">신규 등록 저장</button>${button('신규','data-new')}</div></form></details><dialog class="weekly-detail" aria-labelledby="weeklyDetailTitle"><div data-detail-content></div><div class="business-toolbar">${button('닫기','data-close-detail')}</div></dialog><dialog class="weekly-delete-dialog" aria-labelledby="weeklyDeleteTitle"><h2 id="weeklyDeleteTitle">회의록 선택 삭제</h2><p data-delete-description></p><ul data-delete-targets></ul><p role="status" aria-live="polite" data-delete-progress></p><div class="business-toolbar">${button('취소','data-cancel-delete')}<button type="button" class="btn danger" data-confirm-delete>선택 삭제</button></div></dialog>`);
+  shell(root,'주간 팀 공정 회의록','수요일 팀 공정 회의 기준 · 보고기간: 목요일~수요일',`<div class="business-toolbar weekly-toolbar"><h2 class="weekly-meeting-title">주간 팀 공정 회의록</h2>${field('week','회의일','date',{value:meetingDate(today())})}${button('이전 회의','data-prev-meeting')}${button('다음 회의','data-next-meeting')}<output data-query-range class="weekly-range"></output>${button('새로 조회','data-refresh')}${button('인쇄','data-weekly-print')}${button('엑셀 다운로드','data-weekly-export')}${button('회의용 확대','data-meeting aria-pressed="false"')}</div><div data-list class="weekly-results"></div><details class="card weekly-legacy" data-legacy hidden><summary>기준일 확인이 필요한 기존 기록 (<span data-legacy-count>0</span>)</summary><p>원래 기준일을 복원할 수 없어 보고기간에 포함하지 않은 기록입니다. 기존 주간 정보를 보존했습니다.</p><div data-legacy-list></div></details><details class="card" open data-editor><summary data-editor-title>신규 등록</summary><form class="business-form weekly-form">${fields.map(f=>field(...f)).join('')}<div class="wide business-toolbar"><button class="btn primary" type="submit">신규 등록 저장</button>${button('신규','data-new')}</div></form></details><dialog class="weekly-detail" aria-labelledby="weeklyDetailTitle"><div data-detail-content></div><div class="business-toolbar">${button('닫기','data-close-detail')}</div></dialog><dialog class="weekly-delete-dialog" aria-labelledby="weeklyDeleteTitle"><h2 id="weeklyDeleteTitle">회의록 선택 삭제</h2><p data-delete-description></p><ul data-delete-targets></ul><p role="status" aria-live="polite" data-delete-progress></p><div class="business-toolbar">${button('취소','data-cancel-delete')}<button type="button" class="btn danger" data-confirm-delete>선택 삭제</button></div></dialog>`);
   const form=$('form',root),dirty=protectForm(form),query=$('[name=week]',root),dialog=$('dialog',root);
   form.elements.date.insertAdjacentHTML('afterend','<output data-register-range class="weekly-range"></output>');
   form.elements.pnd.insertAdjacentHTML('afterend','<small data-pnd-original class="weekly-original" hidden></small>');
@@ -80,11 +91,24 @@ export async function init(root){
     sheet.innerHTML=`<div class="weekly-print-heading"><h1>주간 팀 공정 회의록</h1><p>${esc(rangeText(loadedDay))} · 검색 결과 ${rows.length}건 / 전체 ${records.length}건</p></div><div class="business-table-wrap"><table class="business-table weekly-table">${tableHead(false)}<tbody>${reportRows(rows)}</tbody></table></div>`;
     document.body.classList.add('hpm-weekly-print');return true;
   }
+  async function exportWeekly(){
+    if(!loadedDay||loadedDay!==query.value)throw Error('선택한 회의일의 조회를 완료한 후 다운로드하세요.');
+    const day=loadedDay,rows=filteredRecords().map(row=>['',...columns.map(c=>columnValue(c,row)??''),'']);
+    const widths=[{title:'선택',width:8},...columns.map(c=>({title:c.label,width:c.width,wrap:c.wrap})),{title:'관리',width:10}];
+    const engine=xlsxClient();
+    try{
+      const result=await engine.call('exportWeekly',{columns:widths,rows});
+      if(!root.isConnected||user()?.id!==owner)return;
+      const url=URL.createObjectURL(new Blob([result.bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      const download=document.createElement('a');download.href=url;download.download='주간팀공정회의록_'+day+'.xlsx';download.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }finally{engine.close();}
+  }
   window.addEventListener('beforeprint',()=>{if(root.isConnected&&root.classList.contains('active'))preparePrint();});
   window.addEventListener('afterprint',()=>document.body.classList.remove('hpm-weekly-print'));
   document.addEventListener('hpm:navigate',()=>{if(root.classList.contains('meeting-view')&&!root.classList.contains('active'))setMeeting(false);});
   document.addEventListener('hpm:auth',()=>{if(!root.isConnected||user()?.id!==owner){if(root.classList.contains('meeting-view'))setMeeting(false);document.getElementById('weeklyPrintSheet')?.remove();document.body.classList.remove('hpm-weekly-print');}});
-  const owned=r=>`<div class="weekly-row-actions">${button('상세',`data-detail="${esc(r.id)}"`)}${editable(r)?`<details><summary aria-label="회의록 관리 메뉴">관리</summary><div>${button('수정',`data-edit="${esc(r.id)}"`)}${button('개별 삭제',`data-delete="${esc(r.id)}"`)}</div></details>`:''}</div>`;
+  const owned=r=>`<div class="weekly-row-actions">${button('상세',`data-detail="${esc(r.id)}" data-mobile-detail="${esc(r.id)}"`)}${editable(r)?`<details><summary aria-label="회의록 관리 메뉴">관리</summary><div>${button('수정',`data-edit="${esc(r.id)}"`)}${button('개별 삭제',`data-delete="${esc(r.id)}"`)}</div></details>`:''}</div>`;
   const find=id=>[...records,...legacy].find(r=>r.id===id);
   const hint=()=>{$('[data-register-range]',root).textContent=(selected&&form.elements.date.value===selected.referenceDate&&selected.referenceDate!==selected.meetingDate?'기존 기준일 유지 · ':'')+rangeText(form.elements.date.value);};
   root.querySelectorAll('input[type=date]').forEach(input=>{
@@ -100,7 +124,7 @@ export async function init(root){
     if(loadedDay!==query.value){page=0;checked.clear();selectionState();}const request=++sequence,day=query.value;let response;
     try{response=await api('weekly?week='+encodeURIComponent(day));}catch(error){if(request!==sequence||query.value!==day)return false;throw error;}
     if(request!==sequence||query.value!==day)return false;
-    records=response.records;legacy=response.legacyRecords||[];loadedDay=day;
+    records=response.records.sort(weeklyRegistrationOrder);legacy=(response.legacyRecords||[]).sort(weeklyRegistrationOrder);loadedDay=day;
     $('[data-query-range]',root).textContent=rangeText(day);
     for(const id of checked)if(!records.some(r=>r.id===id&&editable(r)))checked.delete(id);renderCollection();
     return true;
@@ -144,6 +168,7 @@ export async function init(root){
     if(b.hasAttribute('data-prev-meeting')||b.hasAttribute('data-next-meeting')){const day=meetingDate(query.value||today());query.value=new Date(Date.parse(day+'T00:00:00Z')+(b.hasAttribute('data-prev-meeting')?-7:7)*86400000).toISOString().slice(0,10);query.dispatchEvent(new Event('change'));}
     if(b.hasAttribute('data-meeting'))setMeeting(!root.classList.contains('meeting-view'));
     if(b.hasAttribute('data-weekly-print')&&preparePrint())window.print();
+    if(b.hasAttribute('data-weekly-export'))void run(root,b,exportWeekly);
     if(b.hasAttribute('data-weekly-reset')){page=0;for(const key of Object.keys(filters))filters[key]='';list.querySelectorAll('[data-weekly-filter]').forEach(c=>c.value='');$('[data-pnd-range]',list).hidden=true;renderResults();}
     if(b.hasAttribute('data-new')&&dirty.replace()){reset();form.elements.project.focus();}
     if(b.hasAttribute('data-close-detail'))dialog.close();
@@ -165,7 +190,7 @@ export async function init(root){
     try{await run(root,$('[type=submit]',form),async()=>{
       const result=await api('weekly/'+(editing?.id||newId),jsonOptions('PUT',{...draft,revision:editing?.revision||0}));if(!root.isConnected||user()?.id!==owner)return;
       const record=result.record;saved=true;checked.delete(record.id);records=records.filter(r=>r.id!==record.id);legacy=legacy.filter(r=>r.id!==record.id);
-      if(record.unresolvedWeek)legacy.unshift(record);else if(record.meetingDate===loadedDay)records.unshift(record);page=0;reset(keep);renderCollection();message(root,'저장했습니다. 다음 안건을 입력하세요.');
+      if(record.unresolvedWeek){legacy.push(record);legacy.sort(weeklyRegistrationOrder);}else if(record.meetingDate===loadedDay){records.push(record);records.sort(weeklyRegistrationOrder);}page=0;reset(keep);renderCollection();message(root,'저장했습니다. 다음 안건을 입력하세요.');
       if(!record.unresolvedWeek&&record.meetingDate!==loadedDay){query.value=record.meetingDate;checked.clear();try{await load();}catch(error){message(root,'저장은 완료됐지만 목록 조회에 실패했습니다. 새로 조회해 주세요. '+error.message,true);}}
     });}finally{busy(false);if(saved&&root.isConnected){$('[data-editor]',root).open=true;form.elements.project.focus();}}
   });

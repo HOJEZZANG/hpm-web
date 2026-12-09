@@ -11,19 +11,19 @@
 #weeklyPage .weekly-legacy p{line-height:1.7;font-size:13px}
 #weeklyPage .weekly-result-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 0;font-size:14px}
 #weeklyPage .weekly-result-tools .btn{padding:5px 10px;font-size:13px}
-.weekly-selection-tools,.weekly-pages{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px;font-size:13px}.weekly-pages{margin:9px 0}.weekly-col-select{width:44px}#weeklyPage .weekly-table .weekly-select{width:44px;padding:5px 3px;text-align:center}#weeklyPage .weekly-select label{display:flex;align-items:center;justify-content:center;min-height:32px;cursor:pointer}#weeklyPage .weekly-select input{width:17px;height:17px;min-height:17px;padding:0;margin:0;accent-color:var(--brand)}.weekly-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.weekly-mobile-detail,.weekly-mobile-text{display:none}.weekly-delete-dialog{width:min(650px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}.weekly-delete-dialog h2{margin:0 0 12px;font-size:19px}.weekly-delete-dialog li{padding:8px 0;overflow-wrap:anywhere;line-height:1.6}.weekly-delete-dialog::backdrop{background:var(--veil)}.weekly-delete-dialog>.business-toolbar{position:sticky;bottom:-20px;padding:10px 0;margin:10px 0 0;background:var(--surface)}
+.weekly-selection-tools,.weekly-pages{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px;font-size:13px}.weekly-pages{margin:9px 0}.weekly-col-select{width:4%}#weeklyPage .weekly-table .weekly-select{padding:5px 3px;text-align:center}#weeklyPage .weekly-select label{display:flex;align-items:center;justify-content:center;min-height:32px;cursor:pointer}#weeklyPage .weekly-select input{width:17px;height:17px;min-height:17px;padding:0;margin:0;accent-color:var(--brand)}.weekly-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.weekly-delete-dialog{width:min(650px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}.weekly-delete-dialog h2{margin:0 0 12px;font-size:19px}.weekly-delete-dialog li{padding:8px 0;overflow-wrap:anywhere;line-height:1.6}.weekly-delete-dialog::backdrop{background:var(--veil)}.weekly-delete-dialog>.business-toolbar{position:sticky;bottom:-20px;padding:10px 0;margin:10px 0 0;background:var(--surface)}
 #weeklyPage .weekly-table-scroll{margin:6px 0 0;max-height:max(320px,calc(100dvh - 300px));overflow:auto;scrollbar-gutter:stable;isolation:isolate}
-.weekly-table .weekly-col-part{width:72px}.weekly-table .weekly-col-project{width:10%}.weekly-table .weekly-col-product{width:12%}.weekly-table .weekly-col-problem{width:44%}.weekly-table .weekly-col-manager{width:80px}.weekly-table .weekly-col-pnd{width:136px}
+.weekly-table .weekly-col-part{width:5.5%}.weekly-table .weekly-col-project{width:7.5%}.weekly-table .weekly-col-product{width:7.5%}.weekly-table .weekly-col-problem{width:31%}.weekly-table .weekly-col-remark{width:25%}.weekly-table .weekly-col-manager{width:5%}.weekly-table .weekly-col-pnd{width:8.5%}.weekly-table .weekly-col-management{width:6%}
 #weeklyPage .weekly-table{width:100%;min-width:1180px;table-layout:fixed;border-collapse:separate;border-spacing:0}
 #weeklyPage .weekly-table :is(th,td){min-width:0;padding:8px;font-size:14px;line-height:1.5;vertical-align:top;white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere}
 #weeklyPage .weekly-table th{position:sticky;top:0;z-index:2;white-space:normal;background:var(--surface-alt);box-shadow:0 1px 0 var(--line-outer)}
 #weeklyPage .weekly-column-title{display:block;font-weight:700;margin-bottom:5px}
-#weeklyPage .weekly-table [data-column=part],#weeklyPage .weekly-table [data-column=manager],#weeklyPage .weekly-table .weekly-date{white-space:nowrap;overflow-wrap:normal}
+#weeklyPage .weekly-table [data-column=part],#weeklyPage .weekly-table .weekly-date{white-space:nowrap;overflow-wrap:normal}
 #weeklyPage .weekly-table th :is(input,select){display:block;width:100%;min-width:0;max-width:100%;min-height:32px;padding:4px;border:1px solid var(--line-outer);border-radius:4px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:14px;line-height:1.4}
 #weeklyPage .weekly-table :is(input,select,button,summary):focus-visible{outline:2px solid var(--primary,#1763a6);outline-offset:2px}
 #weeklyPage [data-pnd-range]{display:grid;gap:4px;margin-top:5px}
 #weeklyPage [data-pnd-range] label{font-size:12px;font-weight:400}
-#weeklyPage .weekly-row-actions{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px;margin-top:8px;white-space:normal}
+#weeklyPage .weekly-row-actions{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px;white-space:normal}
 #weeklyPage .weekly-row-actions :is(.btn,summary){display:inline-block;min-height:28px;margin:0;padding:3px 6px;font-size:12px;line-height:20px;cursor:pointer}
 #weeklyPage .weekly-row-actions details{display:block}
 #weeklyPage .weekly-row-actions summary{color:var(--ink-muted);border:1px solid var(--line);border-radius:4px;list-style:none}
@@ -47,7 +47,6 @@ body.hpm-weekly-meeting .portal-main{margin:0;padding:0}
 #weeklyPage.meeting-view .weekly-results{display:flex;flex-direction:column;flex:1;min-height:0}
 #weeklyPage.meeting-view .weekly-table-scroll{flex:1;min-height:0;max-height:none}
 #weeklyPage.meeting-view .weekly-table :is(th,td){font-size:15px;line-height:1.5;padding:8px}
-#weeklyPage.meeting-view .weekly-col-part{width:76px}#weeklyPage.meeting-view .weekly-col-manager{width:88px}
 #weeklyPrintSheet{display:none}
 @page weeklyMeeting{size:A4 landscape;margin:12mm 10mm}
 @media print{
@@ -62,6 +61,5 @@ body.hpm-weekly-print #weeklyPrintSheet{display:block!important;page:weeklyMeeti
 #weeklyPrintSheet thead{display:table-header-group}#weeklyPrintSheet tr{break-inside:auto}
 #weeklyPrintSheet :is(th,td){position:static;min-width:0;border:1px solid #a8adb3;padding:2mm 1.5mm;font-size:10pt;line-height:1.4;vertical-align:top;white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere;color:#111!important;background:white!important}
 #weeklyPrintSheet th{font-size:10pt;font-weight:700;background:#eef1f5!important;white-space:normal}
-#weeklyPrintSheet .weekly-col-part{width:6%}#weeklyPrintSheet .weekly-col-project{width:10%}#weeklyPrintSheet .weekly-col-product{width:12%}#weeklyPrintSheet .weekly-col-problem{width:44%}#weeklyPrintSheet .weekly-col-manager{width:7%}#weeklyPrintSheet .weekly-col-pnd{width:10%}
-#weeklyPrintSheet [data-column=part],#weeklyPrintSheet [data-column=manager],#weeklyPrintSheet .weekly-date{white-space:nowrap}
+#weeklyPrintSheet [data-column=part],#weeklyPrintSheet .weekly-date{white-space:nowrap}
 }

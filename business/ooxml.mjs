@@ -67,17 +67,29 @@ const escape=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const column=n=>{let s='';for(;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode((n-1)%26+65)+s;return s;};
 export function writeTable(columns,rows,sheetName='Sheet1'){
   const titles=columns.map(c=>typeof c==='string'?c:c.title),values=[titles,...rows.map(r=>Array.isArray(r)?r:columns.map(k=>r[typeof k==='string'?k:k.id]??''))];
-  const data=values.map((row,i)=>`<row r="${i+1}">${row.map((value,c)=>{const ref=column(columns[c]?.position||c+1)+(i+1);if(value?.type==='date'&&Number.isFinite(value.serial))return `<c r="${ref}" s="1"><v>${value.serial}</v></c>`;return typeof value==='number'&&Number.isFinite(value)?`<c r="${ref}"><v>${value}</v></c>`:`<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${escape(value)}</t></is></c>`;}).join('')}</row>`).join('');
+  const data=values.map((row,i)=>`<row r="${i+1}">${row.map((value,c)=>{
+    const ref=column(columns[c]?.position||c+1)+(i+1);
+    if(value?.type==='date'&&Number.isFinite(value.serial))return `<c r="${ref}" s="1"><v>${value.serial}</v></c>`;
+    if(typeof value==='number'&&Number.isFinite(value))return `<c r="${ref}"><v>${value}</v></c>`;
+    return `<c r="${ref}"${columns[c]?.wrap?' s="2"':''} t="inlineStr"><is><t xml:space="preserve">${escape(value)}</t></is></c>`;
+  }).join('')}</row>`).join('');
+  const widths=titles.map((title,i)=>{
+    const position=columns[i]?.position||i+1,width=columns[i]?.width??Math.min(36,Math.max(15,title.length*2+2));
+    return `<col min="${position}" max="${position}" width="${width}" customWidth="1"/>`;
+  }).join('');
   const header='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const files={
     '[Content_Types].xml':`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`,
     '_rels/.rels':`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
     'xl/workbook.xml':`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${escape(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
     'xl/_rels/workbook.xml.rels':`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
-    'xl/worksheets/sheet1.xml':`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${titles.map((k,i)=>`<col min="${columns[i]?.position||i+1}" max="${columns[i]?.position||i+1}" width="${Math.min(36,Math.max(15,k.length*2+2))}" customWidth="1"/>`).join('')}</cols><sheetData>${data}</sheetData></worksheet>`
+    'xl/worksheets/sheet1.xml':`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths}</cols><sheetData>${data}</sheetData></worksheet>`
   };
   files['[Content_Types].xml']=files['[Content_Types].xml'].replace('</Types>','<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
   files['xl/_rels/workbook.xml.rels']=files['xl/_rels/workbook.xml.rels'].replace('</Relationships>','<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
   files['xl/styles.xml']='<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>';
+  if(columns.some(c=>c.wrap))files['xl/styles.xml']=files['xl/styles.xml']
+    .replace('<cellXfs count="2">','<cellXfs count="3">')
+    .replace('</cellXfs>','<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>');
   return zipSync(Object.fromEntries(Object.entries(files).map(([k,v])=>[k,strToU8(header+v)])),{level:6});
 }

@@ -1033,7 +1033,7 @@
 @media(max-width:760px){.schedule-page .module-banner{padding:12px 14px}.schedule-page .module-banner h1{font-size:19px}.schedule-page .module-banner p{display:none}.schedule-page .calendar-area{padding:8px}.schedule-page .cal-day{padding:3px;min-height:85px}.schedule-page .cal-day-name{padding:6px 0;font-size:12px}.schedule-page .cal-event{padding:4px 2px;font-size:10px;border-left-width:2px;border-radius:4px}.schedule-page .cal-date-num{font-size:12px;padding:3px}.schedule-page .cal-top h3{font-size:19px}.schedule-page .cal-list-section{padding:14px}.schedule-tabs{gap:6px}.schedule-tabs .btn{padding:9px 10px;font-size:12px}.schedule-actions{gap:5px}.schedule-editor{width:100%;max-width:100%;border-radius:0}.schedule-editor .calendar-form .row{grid-template-columns:1fr}.schedule-page .cal-item{padding:13px}}
 
 </style>
-<link rel="stylesheet" href="business/ui/business.css"><link rel="stylesheet" href="business/ui/production.css?v=20261124-layout"><script src="business/ui/session.js?v=20261109-photos"></script><link rel="stylesheet" href="business/ui/portal-shell.css?v=20261122-menu"><link rel="stylesheet" href="business/ui/theme.css?v=20261103-header"><link rel="stylesheet" href="business/ui/ahu-pnd.css?v=20261112-yards"><link rel="stylesheet" href="business/ui/home.css?v=20261109-notice-author"><link rel="stylesheet" href="business/ui/issue-form.css?v=20261109-photos"><link rel="stylesheet" href="business/ui/weekly.css?v=20261125-mobile"><link rel="stylesheet" href="business/ui/workspace.css?v=20261101-panels"><link rel="stylesheet" href="business/ui/insights.css?v=20261118-meeting"><link rel="stylesheet" href="business/ui/notices.css?v=20261112-notices"><link rel="stylesheet" href="business/ui/cond-eva.css?v=20261117-cond"><link rel="stylesheet" href="business/ui/density.css?v=20261124-layout"><link rel="stylesheet" href="business/ui/production-layout.css?v=20261124-layout"><link rel="stylesheet" href="business/ui/mobile.css?v=20261125-mobile"></head>
+<link rel="stylesheet" href="business/ui/business.css"><link rel="stylesheet" href="business/ui/production.css?v=20261124-layout"><script src="business/ui/session.js?v=20261109-photos"></script><link rel="stylesheet" href="business/ui/portal-shell.css?v=20261122-menu"><link rel="stylesheet" href="business/ui/theme.css?v=20261103-header"><link rel="stylesheet" href="business/ui/ahu-pnd.css?v=20261112-yards"><link rel="stylesheet" href="business/ui/home.css?v=20261109-notice-author"><link rel="stylesheet" href="business/ui/issue-form.css?v=20261209-hpm"><link rel="stylesheet" href="business/ui/weekly.css?v=20261209-hpm"><link rel="stylesheet" href="business/ui/workspace.css?v=20261101-panels"><link rel="stylesheet" href="business/ui/insights.css?v=20261118-meeting"><link rel="stylesheet" href="business/ui/notices.css?v=20261112-notices"><link rel="stylesheet" href="business/ui/cond-eva.css?v=20261117-cond"><link rel="stylesheet" href="business/ui/density.css?v=20261209-hpm"><link rel="stylesheet" href="business/ui/production-layout.css?v=20261209-hpm"><link rel="stylesheet" href="business/ui/mobile.css?v=20261209-hpm"></head>
 <body>
 <section id="authEntry" class="auth-entry" aria-label="HPM 로그인">
   <div class="auth-entry-tools"><button type="button" id="authThemeToggle" class="theme-toggle" aria-label="테마 전환">☾</button></div>
@@ -1255,8 +1255,9 @@
 <div class="form-field"><label for="issueExtra_hullNo">Hull No.</label><input id="issueExtra_hullNo" type="text" maxlength="1000"></div>
 <div class="form-field"><label for="product">제품명</label><select id="product">
 <option value="">선택</option>
-<option>NAVY</option><option>CHILLER</option><option>A/C</option><option>DECK</option><option>COND</option><option>IGG</option><option>UREA</option><option>PROV</option><option>AHU</option>
+<option>NAVY</option><option>CHILLER</option><option>A/C</option><option>DECK</option><option>COND</option><option>IGG</option><option>UREA</option><option>PROV</option><option>AHU</option><option>UNIT COOLER</option><option value="__custom_issue_product__">직접입력</option>
 </select></div>
+<div class="form-field" id="issueCustomProductField" hidden><label for="issueCustomProduct">직접 입력할 제품명</label><input id="issueCustomProduct" type="text" maxlength="20000" disabled></div>
 <div class="form-field"><label for="issueExtra_productNo">제품 규격</label><input id="issueExtra_productNo" type="text" maxlength="1000" placeholder="예: HKA-08SN"></div>
 <div class="form-field"><label for="issueExtra_remark">비고</label><input id="issueExtra_remark" type="text" maxlength="1000"></div>
 <div class="wide issue-state-fields"><div class="form-field"><label for="status">처리 상태</label><select id="status">
@@ -1282,8 +1283,7 @@
 <div class="toolbar">
 <input aria-label="문제점 검색" id="keywordFilter" oninput="applyFilters()" placeholder="문제점 · Yard / Hull No. · 작성자 검색" type="search">
 <select aria-label="제품명 필터" id="productFilter" onchange="applyFilters()">
-<option value="전체">제품명</option>
-<option>NAVY</option><option>CHILLER</option><option>A/C</option><option>DECK</option><option>COND</option><option>IGG</option><option>UREA</option><option>PROV</option><option>AHU</option>
+<option value="">제품명</option>
 </select>
 <select aria-label="공정 필터" id="processFilter" onchange="applyFilters()">
 <option value="전체">공정명</option>
@@ -1323,7 +1323,7 @@
 <div class="stat-filter">
 <div><label>시작일</label><input id="statStart" type="date"></div>
 <div><label>종료일</label><input id="statEnd" type="date"></div>
-<div><label>제품</label><select id="statProduct"><option value="전체">전체</option><option>NAVY</option><option>CHILLER</option><option>A/C</option><option>DECK</option><option>COND</option><option>IGG</option><option>UREA</option><option>PROV</option><option>AHU</option></select></div>
+<div><label for="statProduct">제품</label><select id="statProduct"><option value="">전체</option></select></div>
 <div><label>공정</label><select id="statProcess"><option value="전체">전체</option><option>CASING PANEL</option><option>PIPE</option><option>COIL</option><option>BED 제작</option><option>BED 도장</option><option>조립</option><option>냉매라인</option><option>스팀라인</option><option>결선</option><option>검사(FAT)</option><option>포장/출하</option><option>기타</option></select></div>
 <div><label>부서</label><select id="statDept"><option value="전체">전체</option><option>A/C생산팀</option><option>생산계획팀</option><option>구조설계팀</option><option>기술팀</option><option value="생산기술팀">생산기술팀 (기존 기록)</option><option>구매/자재팀</option><option>QM팀</option><option>외주업체</option><option>공통/협의필요</option></select></div>
 </div>
@@ -1680,7 +1680,12 @@
     const issueOriginalValues=new Map();
     function rememberIssueValues(issue){issueInitialValues.clear();for(const n of document.querySelectorAll("#issueForm input,#issueForm select,#issueForm textarea"))issueInitialValues.set(n.id,n.type==="checkbox"?n.checked:n.value);issueOriginalValues.clear();for(const [field,id]of Object.entries(issueEditableFields))issueOriginalValues.set(field,issue?.[field]??document.getElementById(id).value);}
     const issueEditableFields={occurDate:'occurDate',product:'product',processPnd:'processPnd',completedDate:'completedDate',description:'description',responsibleDept:'responsibleDept',status:'status',actionDetail:'actionDetail',yard:'issueExtra_yard',hullNo:'issueExtra_hullNo',productNo:'issueExtra_productNo',remark:'issueExtra_remark'};
-    function omitUnchangedIssueFields(data){for(const [field,id]of Object.entries(issueEditableFields)){const n=document.getElementById(id);if(!issueTouched.has(id)&&issueInitialValues.has(id)&&n.value===issueInitialValues.get(id))delete data[field];}}
+    function issueFieldUnchanged(field,id){
+      const input=document.getElementById(id);
+      return !issueTouched.has(id)&&issueInitialValues.has(id)&&input.value===issueInitialValues.get(id)
+        &&(field!=='product'||!isCustomIssueProduct()||!issueTouched.has('issueCustomProduct')&&customIssueProduct.value===issueInitialValues.get('issueCustomProduct'));
+    }
+    function omitUnchangedIssueFields(data){for(const [field,id]of Object.entries(issueEditableFields))if(issueFieldUnchanged(field,id))delete data[field];}
     function issueMessage(message,error=false){const n=document.getElementById('issueFeedback');n.textContent=message;n.hidden=!message;n.classList.toggle('error',error);}
     async function prepareIssueDraft(){if(issueId.value||draftIssueId)return;if(draftPromise)return draftPromise;if(!window.hpmServerUser)return;const generation=issueDraftVersion;draftPromise=apiRequest('/api/issues/draft').then(r=>{if(generation===issueDraftVersion&&!issueId.value){draftIssueId=r.id;}}).finally(()=>{if(generation===issueDraftVersion)draftPromise=null;});return draftPromise;}
     const pendingPhotoUrls = new Set();
@@ -1688,12 +1693,13 @@
     let issuePhotoPreparation=0;
     function issueDraftBusy(){return Boolean(issueBusy);}
     function issueDraftSnapshot(){
-      const values={};for(const [field,id]of Object.entries(issueEditableFields)){const value=document.getElementById(id).value;values[field]=!issueTouched.has(id)&&value===issueInitialValues.get(id)?issueOriginalValues.get(field)??value:value;}
-      return {id:issueId.value,values,images:[...currentImages],afterImages:[...currentAfterImages],preparing:issuePhotoPreparation};
+      const values={};for(const [field,id]of Object.entries(issueEditableFields)){const value=field==='product'&&isCustomIssueProduct()?customIssueProduct.value:document.getElementById(id).value;values[field]=issueFieldUnchanged(field,id)?issueOriginalValues.get(field)??value:value;}
+      return {id:issueId.value,values,customProduct:isCustomIssueProduct(),images:[...currentImages],afterImages:[...currentAfterImages],preparing:issuePhotoPreparation};
     }
     async function restoreIssueDraft(snapshot){
       await discardPendingPhotos();
       for(const [field,id]of Object.entries(issueEditableFields))document.getElementById(id).value=snapshot.values[field]||'';
+      setIssueProduct(snapshot.values.product,snapshot.customProduct);
       issueTouched.clear();currentImages=[...snapshot.images];currentAfterImages=[...snapshot.afterImages];document.getElementById('completedDate').dataset.storedValue=snapshot.values.completedDate||'';
       rememberIssueValues(snapshot.values);window.updateIssueCompletionHint?.();renderPreviews();renderAfterPreviews();for(const category of ['before','after'])photoFeedback(category,'');issueMessage('');window.HpmIssueDraft.clean();
     }
@@ -1838,6 +1844,20 @@
     const el = id => document.getElementById(id);
     const issueId = el('issueId'), occurDate = el('occurDate');
     const product=el('product'),processPnd=el('processPnd'),description=el('description'),reporter=el('reporter'),responsibleDept=el('responsibleDept'),status=el('status'),actionDetail=el('actionDetail');
+    const customIssueProduct=el('issueCustomProduct'),customProductOption='__custom_issue_product__';
+    const issueProductChoices=[...product.options].map(o=>o.value).filter(v=>v&&v!==customProductOption);
+    const isCustomIssueProduct=()=>product.value===customProductOption;
+    function syncCustomIssueProduct(){
+      const custom=isCustomIssueProduct();
+      el('issueCustomProductField').hidden=!custom;
+      customIssueProduct.disabled=!custom;
+    }
+    function setIssueProduct(value='',custom=Boolean(value)&&!issueProductChoices.includes(value)){
+      product.value=custom?customProductOption:value;
+      customIssueProduct.value=custom?value:'';
+      syncCustomIssueProduct();
+    }
+    product.addEventListener('change',syncCustomIssueProduct);
     const deleteBtn = el('deleteBtn'), formModeBadge = el('formModeBadge'), keywordFilter = el('keywordFilter');
     const productFilter = el('productFilter'), processFilter = el('processFilter'), deptFilter = el('deptFilter'), statusFilter = el('statusFilter'), listCountBadge = el('listCountBadge');
     const occurStartFilter = el('occurStartFilter'), occurEndFilter = el('occurEndFilter');
@@ -2148,9 +2168,14 @@
     async function submitIssueForm({stay=false}={}){
       if(issueBusy)return false;if(!window.hpmServerUser){openLoginModal('login');return false;}
       const form=document.getElementById('issueForm');if(!form.checkValidity()){const invalid=form.querySelector(':invalid');issueMessage('저장하지 못했습니다. '+(invalid?.labels?.[0]?.textContent||'입력값')+'을 확인하세요. 입력과 사진을 유지했습니다.',true);return false;}
+      const customName=customIssueProduct.value.trim();
+      if(isCustomIssueProduct()&&(!issueId.value||!issueFieldUnchanged('product','product'))&&(!customName||customName==='직접입력')){
+        issueMessage('직접 입력할 제품명을 확인하세요. 입력과 사진을 유지했습니다.',true);customIssueProduct.focus();return false;
+      }
       try{assertIssueWriteReady();}catch(e){issueMessage(e.message,true);return false;}setIssueBusy('저장 준비 중…');
       try{await prepareIssueDraft();const id=issueId.value||draftIssueId;if(!id)throw new Error('저장 준비를 완료하지 못했습니다. 다시 저장하세요.');const existing=issues.find(x=>x.id===id);
         const data={id,...Object.fromEntries(Object.entries(issueEditableFields).map(([field,inputId])=>[field,document.getElementById(inputId).value])),images:[...currentImages],afterImages:[...currentAfterImages]};
+        if(isCustomIssueProduct())data.product=customName;
         if(!data.description.trim())throw new Error('문제점 상세내용을 입력하세요.');
         if(existing){omitUnchangedIssueFields(data);for(const field of ['images','afterImages'])if(JSON.stringify(data[field])===JSON.stringify(existing[field]))delete data[field];}
         else delete data.completedDate;
@@ -2165,7 +2190,7 @@
       if(issueBusy){showToast(issueBusy);return;}
       window.setIssueDepartment?.(issue.responsibleDept||'');
       issueTouched.clear();delete document.getElementById('issueForm').dataset.dirty;document.getElementById('issueEditorTitle').textContent='문제점 수정';window.switchManageView('create');issueMessage('');void discardPendingPhotos();draftIssueId=issue.id;issueId.value=issue.id;
-      for(const [field,inputId]of Object.entries(issueEditableFields)){const n=document.getElementById(inputId);if(n.tagName==='SELECT')ensureSelectValue(n,issue[field]||'');else n.value=issue[field]||'';}
+      for(const [field,inputId]of Object.entries(issueEditableFields)){const n=document.getElementById(inputId);if(field==='product')setIssueProduct(issue.product||'');else if(n.tagName==='SELECT')ensureSelectValue(n,issue[field]||'');else n.value=issue[field]||'';}
       document.getElementById('completedDateField').hidden=false;document.getElementById('completedDate').dataset.storedValue=issue.completedDate||'';window.updateIssueCompletionHint?.();for(const category of ['before','after'])photoFeedback(category,'');
       reporter.value=issue.reporter||'';currentImages=[...(issue.images||[])];currentAfterImages=[...(issue.afterImages||[])];renderPreviews();renderAfterPreviews();updateFormDeleteButton(issue);formModeBadge.textContent='수정';formModeBadge.className='badge blue';rememberIssueValues(issue);window.HpmIssueDraft?.clean();
       if(navigate){void navigatePortal('issue','manage',{skipIssueGuard:true});window.scrollTo({top:0,behavior:'smooth'});}return true;
@@ -2213,7 +2238,7 @@
 
     function resetForm(){
       if(issueBusy)return;void discardPendingPhotos();issueDraftVersion++;draftPromise=null;draftIssueId='';document.getElementById('issueForm').reset();issueTouched.clear();delete document.getElementById('issueForm').dataset.dirty;issueId.value='';window.setIssueDepartment?.();occurDate.value=todayStr();reporter.value=window.hpmServerUser?currentUser.name:'';status.value='접수';currentImages=[];currentAfterImages=[];renderPreviews();renderAfterPreviews();deleteBtn.style.display='none';formModeBadge.textContent='신규';formModeBadge.className='badge primary';document.getElementById('issueEditorTitle').textContent='신규 문제점 등록';document.getElementById('completedDateField').hidden=true;delete document.getElementById('completedDate').dataset.storedValue;window.updateIssueCompletionHint?.();for(const category of ['before','after'])photoFeedback(category,'');issueMessage('');if(window.hpmServerUser)void prepareIssueDraft().catch(e=>issueMessage(e.message,true));
-      rememberIssueValues();window.HpmIssueDraft?.clean();
+      setIssueProduct();rememberIssueValues();window.HpmIssueDraft?.clean();
     }
 
     function getFilteredIssues() {
@@ -2233,12 +2258,22 @@
           const haystack = [x.product, x.projectNo, x.processPnd, x.deliveryDate, x.title, x.description, x.yard,x.hullNo,x.productNo,x.remark,x.finder, x.reporter, x.feedbackOwner, x.causeFeedback, x.actionDetail, x.prevention].join(' ').toLowerCase();
           const processMatch = p === '전체' || x.process === p;
           const occurMatch = (!occurStart || x.occurDate >= occurStart) && (!occurEnd || x.occurDate <= occurEnd);
-          return (!keyword || haystack.includes(keyword)) && (productValue === '전체' || x.product === productValue) && processMatch && (d === '전체' || x.responsibleDept === d) && (s === '전체' || s === '미완료' && !window.isCompletedIssueStatus(x.status) || s === 'PND 확인 필요' && !!getDeliveryWarning(x) || x.status === s) && occurMatch;
+          return (!keyword || haystack.includes(keyword)) && (!productValue || x.product === productValue) && processMatch && (d === '전체' || x.responsibleDept === d) && (s === '전체' || s === '미완료' && !window.isCompletedIssueStatus(x.status) || s === 'PND 확인 필요' && !!getDeliveryWarning(x) || x.status === s) && occurMatch;
         })
         .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
     }
 
+    function syncIssueProductFilters(){
+      const values=[...new Set([...issueProductChoices,...issues.map(x=>x.product).filter(Boolean)])];
+      for(const select of [productFilter,statProduct]){
+        const current=select.value;
+        select.options.length=1;
+        for(const value of values)select.add(new Option(value,value));
+        select.value=values.includes(current)?current:'';
+      }
+    }
     function applyFilters(resetPage=true) {
+      syncIssueProductFilters();
       if (resetPage) currentPage = 1;
       currentFiltered = getFilteredIssues();
       renderIssueList();
@@ -2246,7 +2281,7 @@
 
     function resetFilters() {
       keywordFilter.value = '';
-      productFilter.value = '전체';
+      productFilter.value = '';
       processFilter.value = '전체';
       deptFilter.value = '전체';
       statusFilter.value = '전체';
@@ -2411,13 +2446,13 @@
       const p = statProcess.value;
       const d = statDept.value;
       if (start && end && end < start) { alert('종료일은 시작일보다 빠를 수 없습니다.'); return null; }
-      return issues.filter(x => (!start || x.occurDate >= start) && (!end || x.occurDate <= end) && (productValue === '전체' || x.product === productValue) && (p === '전체' || x.process === p) && (d === '전체' || x.responsibleDept === d));
+      return issues.filter(x => (!start || x.occurDate >= start) && (!end || x.occurDate <= end) && (!productValue || x.product === productValue) && (p === '전체' || x.process === p) && (d === '전체' || x.responsibleDept === d));
     }
 
     function renderStatistics(){window.HpmIssueDashboard?.render();}
 
     function resetStatFilter() {
-      statStart.value = ''; statEnd.value = ''; statProduct.value = '전체'; statProcess.value = '전체'; statDept.value = '전체'; window.HpmIssueDashboard?.resetSelection(); renderStatistics();
+      statStart.value = ''; statEnd.value = ''; statProduct.value = ''; statProcess.value = '전체'; statDept.value = '전체'; window.HpmIssueDashboard?.resetSelection(); renderStatistics();
     }
 
     function exportCsv() {
@@ -3089,4 +3124,4 @@ async function initializePortal() {
 window.startHpmPortal=initializePortal;
 </script>
 
-<script type="module">import "./business/ui/portal.js?v=20261125-mobile"; await window.startHpmPortal(); await window.HpmHistory.start();</script></body></html>
+<script type="module">import "./business/ui/portal.js?v=20261209-hpm"; await window.startHpmPortal(); await window.HpmHistory.start();</script></body></html>

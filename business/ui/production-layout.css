@@ -53,3 +53,22 @@
 @media screen and (max-width:900px){#issueDashboardShared .dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#issueDashboardShared .dashboard-metric.hpm-issue-kpi:last-child{grid-column:1/-1}}
 @media screen{ :root[data-theme=dark] :is(#productionPage,.integrated-production){--production-active:#83c3ff;--production-ready:var(--good);--production-unknown:var(--neutral)}:root[data-theme=dark] #productionPage .production-track button{color:var(--on-brand)} }
 @media screen and (max-width:600px){.production-priority-cards,.home-production-metrics{grid-template-columns:1fr}.production-overview-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.hpm-kpi{min-height:98px;grid-template-rows:auto 34px auto}.home-production-metrics .hpm-kpi{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;min-height:76px;gap:3px 12px}.home-production-metrics .kpi-value{grid-row:1/3;grid-column:2;align-self:center}.home-production-metrics .kpi-foot{grid-column:1}.home-grid{grid-template-columns:1fr}.home-grid .home-notices{grid-column:auto}.production-source-panel .production-current{display:grid;grid-template-columns:1fr}.production-source-panel .production-current>div{flex-wrap:wrap}#productionPage .production-filter-main{grid-template-columns:1fr 1fr;flex-basis:100%}#productionPage .production-filter-main .business-field{display:grid;gap:4px}#productionPage .production-filter-main .business-field:first-child{grid-column:1/-1}#productionPage .production-filter-main>button:last-child{grid-column:auto}.production-list-tools{flex-wrap:wrap}.production-overview-filters input{max-width:70%}}
+.home-overdue{grid-column:1/-1;grid-row:2;min-width:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.home-overdue-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+.home-overdue-head h3{margin:0;font-size:15px}
+.home-overdue ul{list-style:none;padding:0;margin:6px 0 0}
+.home-overdue li{border-top:1px solid var(--line);padding:9px 0}
+.home-overdue dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,0.8fr) minmax(0,2fr);gap:8px 12px;margin:0}
+.home-overdue dt,.home-overdue small,.production-note small{font-size:12px;color:var(--ink-muted)}
+.home-overdue dd{margin:2px 0 0;font-size:13px;overflow-wrap:anywhere}
+.home-overdue dd>small,.production-note small{display:block}
+.production-note-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.production-note .btn{margin-top:5px;padding:4px 8px;font-size:12px}
+#productionPage .production-note-col{min-width:180px}
+.production-note-dialog textarea{width:100%;min-height:120px;resize:vertical}
+.production-note-dialog [data-note-current]:not([hidden]){padding:8px;margin-top:8px;border:1px solid var(--line)}
+@media screen and (max-width:700px){
+  .home-overdue dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .home-overdue dl>div:last-child{grid-column:1/-1}
+}
+@media screen and (max-width:600px){.home-overdue{grid-row:auto}}
