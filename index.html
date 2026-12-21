@@ -2766,7 +2766,17 @@
     function setCalendarDate(type,date){openNewCalendar(type,date)}
 
     function calendarPeriod(e,type){if(type==='as')return `${calGetStart(e)} ~ ${calGetEnd(e)}`;const sd=calGetStart(e),ed=calGetEnd(e),st=e.startTime||'',et=e.endTime||'';return sd===ed?`${sd} ${st}${et?' ~ '+et:''}`:`${sd} ${st} ~ ${ed} ${et}`}
-    function renderCalendarList(type){const box=document.getElementById(type+'List');if(!box)return;const rows=[...calendarState[type].events].sort((a,b)=>calGetStart(a).localeCompare(calGetStart(b)));box.innerHTML=rows.length?'':'<div class="cal-empty">등록된 일정이 없습니다.</div>';rows.forEach(e=>box.appendChild(calendarItem(type,e)))}
+    function renderCalendarList(type){
+      const box=document.getElementById(type+'List');if(!box)return;
+      const rows=[...calendarState[type].events];
+      if(type==='as'){
+        rows.sort((a,b)=>calGetStart(b).localeCompare(calGetStart(a))||(b.createdAt||'').localeCompare(a.createdAt||''));
+      }else{
+        rows.sort((a,b)=>calGetStart(a).localeCompare(calGetStart(b)));
+      }
+      box.innerHTML=rows.length?'':'<div class="cal-empty">등록된 일정이 없습니다.</div>';
+      rows.forEach(e=>box.appendChild(calendarItem(type,e)));
+    }
     document.getElementById('asForm').addEventListener('submit',async function(e){e.preventDefault();if(calendarState.as.busy)return;if(!requirePortalLogin('AS출장 저장'))return;if(asEndDate.value<asStartDate.value){alert('출장 종료일은 시작일보다 빠를 수 없습니다.');return}const yard=getYardInfo(),type=getAsTypeInfo(),car=getCarInfo();if(!yard||!type||!car){alert('직접입력 항목을 확인하세요.');return}const id=asId.value||calUid(),old=calendarState.as.events.find(x=>x.id===id),data={id,startDate:asStartDate.value,endDate:asEndDate.value,yard,hullNo:hullNo.value.trim(),asType:type,asDetail:asDetail.value.trim(),workerInfo:workerInfo.value.trim(),carInfo:car,memo:asMemo.value.trim(),createdById:old?.createdById||currentUser.id,createdByName:old?.createdByName||currentUser.name,updatedAt:new Date().toISOString()};await upsertCalendar('as',data)})
     document.getElementById('teamForm').addEventListener('submit',async function(e){e.preventDefault();if(calendarState.team.busy)return;if(!requirePortalLogin('팀 일정 저장'))return;if(teamEndDate.value<teamStartDate.value){alert('종료일자는 시작일자보다 빠를 수 없습니다.');return}if(teamStartDate.value===teamEndDate.value&&teamEndTime.value<=teamStartTime.value){alert('같은 날짜에서는 종료시간이 시작시간보다 늦어야 합니다.');return}const type=getTeamTypeInfo();if(!type){alert('일정구분을 입력하세요.');return}const id=teamId.value||calUid(),old=calendarState.team.events.find(x=>x.id===id),data={id,startDate:teamStartDate.value,endDate:teamEndDate.value,startTime:teamStartTime.value,endTime:teamEndTime.value,teamType:type,title:teamTitle.value.trim(),members:teamMembers.value.trim(),location:teamLocation.value.trim(),detail:teamDetail.value.trim(),createdById:old?.createdById||currentUser.id,createdByName:old?.createdByName||currentUser.name,updatedAt:new Date().toISOString()};await upsertCalendar('team',data)})
     async function upsertCalendar(type,data) {
