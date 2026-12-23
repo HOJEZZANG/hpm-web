@@ -29,8 +29,18 @@ try{
  const navigate=async(page,tab='')=>{await t.evaluate(`await navigatePortal(${JSON.stringify(page)},${JSON.stringify(tab)})`);if(['production','ahuPnd','weekly'].includes(page))await t.wait(`document.getElementById('${page}Page').dataset.ready==='true'`);if(page==='production')await t.wait('productionPage.getAttribute("aria-busy")==="false"');};
  const dashReady=()=>t.wait('document.querySelector("[data-production-overview]").dataset.queryState==="ready"&&!document.querySelector(".production-read-notice:not(.error)")');
  const dashboardCounts=()=>t.evaluate('Object.fromEntries([...document.querySelectorAll("[data-overview-count]")].map(n=>[n.dataset.overviewCount,Number(n.firstChild.textContent)]))');
- await navigate('issue','dashboard');await dashReady();
- const order=['현황 대시보드','공정 문제점 관리','주간 팀 공정 회의록','생산 일정관리','PND 대조','압력검사','COND/EVA 생산현황'];assert.deepEqual(await t.evaluate('[...productionMenu.children].map(n=>n.querySelector(".menu-label").firstChild.textContent)'),order);
+ const checkMenu=async()=>{
+  assert.deepEqual(await t.evaluate('[...portalNavigation.children].map(n=>n.getAttribute("aria-label")||n.querySelector(".menu-label").textContent)'),['홈','현황 대시보드','주간 팀 공정 회의록','통합검색','생산관리','출장·일정 관리','지원업무','공장동 소화기 점검 현황','공통']);
+  assert.deepEqual(await t.evaluate('[...productionMenu.children].map(n=>n.querySelector(".menu-label").firstChild.textContent)'),['공정 문제점 관리','생산 일정관리','PND 대조','압력검사']);
+  assert(await t.evaluate('!portalNavigation.querySelector("[data-service=condEva]") && !!productionMenu.querySelector("[data-service=pressure][target=_blank][rel~=noopener]")'));
+ };
+ await checkMenu();
+ await click('[aria-controls=productionMenu]');await click('#portalNavigation > [data-issue-tab=dashboard]');await dashReady();
+ assert(await t.evaluate('productionMenu.hidden && location.hash==="#/issue/dashboard" && !!portalNavigation.querySelector(":scope > [data-issue-tab=dashboard].active[aria-current=page]")'));
+ await click('[data-dashboard-tab=statistics]');
+ await t.wait('statisticsPanel.classList.contains("active") && productionMenu.hidden && !!portalNavigation.querySelector(":scope > [data-issue-tab=dashboard].active[aria-current=page]")');
+ await click('[data-dashboard-tab=dashboard]');await dashReady();
+ await click('[aria-controls=productionMenu]');
  for(const part of ['part1','part2']){
   await t.evaluate(`const p=document.querySelector('[data-overview-part]');p.value='${part}';p.dispatchEvent(new Event('change',{bubbles:true}))`);await dashReady();const expected=await dashboardCounts();
   assert.equal(await t.evaluate('document.querySelector("[data-production-overview]").dataset.importId'),models[part].id);
@@ -54,7 +64,10 @@ try{
   assert(await t.evaluate('document.documentElement.scrollWidth<=innerWidth+2'),page+' horizontal page overflow');assert.equal(await t.evaluate('Math.round(document.querySelector(".portal-topbar").getBoundingClientRect().height)'),60);assert.equal(await t.evaluate('Math.round(document.querySelector(".portal-sidebar").getBoundingClientRect().width)'),232);assert(await t.evaluate('getComputedStyle(document.body).zoom==="1"'));await t.shot(`${dir}/${page}-${width}-${theme}.png`);
  }
  // Narrow screens and collapsed navigation retain ordering and external link behavior.
- await t.call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});await navigate('home');await click('#menuToggle');assert.deepEqual(await t.evaluate('[...productionMenu.children].map(n=>n.querySelector(".menu-label").firstChild.textContent)'),order);assert(await t.evaluate('[...document.querySelectorAll("[data-service=pressure],[data-service=condEva]")].every(a=>a.target==="_blank"&&a.rel.includes("noopener"))'));await click('#menuToggle');assert(await t.evaluate('document.documentElement.scrollWidth<=innerWidth+2'));await t.shot(`${dir}/home-390-dark.png`);
+ await t.call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});await navigate('home');await click('#menuToggle');await checkMenu();
+ await click('#portalNavigation > [data-issue-tab=dashboard]');await dashReady();
+ assert(await t.evaluate('!document.body.classList.contains("sidebar-open") && !!portalNavigation.querySelector(":scope > [data-issue-tab=dashboard].active[aria-current=page]")'));
+ await navigate('home');assert(await t.evaluate('document.documentElement.scrollWidth<=innerWidth+2'));await t.shot(`${dir}/home-390-dark.png`);
  await t.call('Emulation.setDeviceMetricsOverride',{width:1366,height:768,deviceScaleFactor:1,mobile:false});await navigate('weekly');await click('#weeklyPage [data-meeting]');assert(await t.evaluate('weeklyPage.classList.contains("meeting-view")'));await click('#weeklyPage [data-meeting]');await t.evaluate('window.print=()=>{window.__printed=true}');await click('#weeklyPage [data-weekly-print]');assert(await t.evaluate('window.__printed===true'));
 
  // Actual Chrome default zoom, in this isolated profile only. The application must not change it.
